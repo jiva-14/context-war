@@ -1,153 +1,77 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Context War</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Context War</title>
+<style>
+  :root { --bg:#020617; --panel:#0f172a; --line:#1e293b; --text:#f1f5f9; --mute:#94a3b8;
+          --ok:#34d399; --bad:#fb7185; --warn:#fbbf24; --accent:#4f46e5; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--text);
+         font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1024px; margin:0 auto; display:grid; gap:16px; }
+  header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center;
+           border-bottom:1px solid var(--line); padding-bottom:16px; }
+  h1 { font-size:20px; margin:0; } .sub { font-size:12px; color:var(--mute); margin:2px 0 0; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, select { background:var(--panel); color:var(--text); border:1px solid #334155; border-radius:6px;
+                  padding:6px 10px; font-size:12px; }
+  input { width:190px; }
+  button { border:0; border-radius:6px; padding:7px 14px; font-size:12px; color:#fff; cursor:pointer; background:#1e293b; }
+  button:hover { filter:brightness(1.2); } button:disabled { opacity:.5; cursor:wait; }
+  #runBtn { background:var(--accent); font-weight:600; } #mutateBtn { background:#b45309; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .label { font-size:12px; color:var(--mute); margin-bottom:4px; }
+  .grid { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .tablebox { overflow-x:auto; padding:0; }
+  table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; }
+  th { background:var(--bg); color:var(--mute); font-weight:500; }
+  th, td { padding:10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.sup td { opacity:.5; }
+  .badge { padding:2px 6px; border-radius:4px; font-size:11px; background:#1e293b; color:#cbd5e1; white-space:nowrap; }
+  .badge.sup { background:#451a03; color:#fcd34d; } .badge.dq { background:#4c0519; color:#fda4af; }
+  .row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; font-size:12px; }
+  .row span:first-child { color:var(--mute); } .mono { font-family:ui-monospace,Consolas,monospace; }
+  .total { font-weight:600; } hr { border:0; border-top:1px solid var(--line); margin:10px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; }
+  .chip { font-family:ui-monospace,Consolas,monospace; font-size:11px; padding:1px 6px; border-radius:4px; border:1px solid; }
+  .chip.match { color:var(--ok); border-color:var(--ok); } .chip.miss { color:var(--bad); border-color:var(--bad); border-style:dashed; }
+  .chip.extra { color:var(--warn); border-color:var(--warn); } .chip.plain { color:var(--text); border-color:#475569; }
+  .legend { font-size:11px; color:var(--mute); margin-top:6px; }
+  #batchOut table th, #batchOut table td { padding:4px 6px; border:0; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; font-size:11px;
+        overflow-x:auto; color:#cbd5e1; margin:10px 0 0; }
+  .hidden { display:none; } .good { color:var(--ok); } .bad { color:var(--bad); }
+</style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
-  <div class="max-w-5xl mx-auto space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-      <div>
-        <h1 class="text-xl font-semibold">Context War Workbench</h1>
-        <p class="text-xs text-slate-400">Resolve conflicts, cite 1–5 minimal docs, score out of 100.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <input id="apiUrl" value="http://127.0.0.1:8000" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs w-48" />
-        <select id="caseSelect" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs"></select>
-        <button id="runBtn" class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium px-3.5 py-1.5 rounded">Run</button>
-        <button id="batchBtn" class="bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-xs px-3 py-1.5 rounded">Batch</button>
-        <select id="mutateDoc" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs"></select>
-        <button id="mutateBtn" class="bg-amber-700 hover:bg-amber-600 disabled:opacity-50 text-xs px-3 py-1.5 rounded">Mutate</button>
-      </div>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Context War Workbench</h1>
+      <p class="sub">Resolve conflicts, cite 1–5 minimal docs, score out of 100.</p>
+    </div>
+    <div class="controls">
+      <input id="apiUrl" value="http://127.0.0.1:8000" aria-label="API URL" />
+      <select id="caseSelect" aria-label="Case"></select>
+      <button id="runBtn">Run</button>
+      <button id="batchBtn">Batch</button>
+      <select id="mutateDoc" aria-label="Document to mutate"></select>
+      <button id="mutateBtn">Mutate</button>
+    </div>
+  </header>
+
+  <div class="panel"><div class="label">Question</div><div id="questionText" style="font-weight:500"></div></div>
+
+  <div class="grid">
+    <div class="panel tablebox">
+      <table>
+        <thead><tr><th>ID</th><th>Type</th><th>Auth</th><th>Record</th><th>Status</th></tr></thead>
+        <tbody id="docsBody"></tbody>
+      </table>
     </div>
 
-    <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-      <div class="text-xs text-slate-400 mb-1">Question</div>
-      <div id="questionText" class="text-sm font-medium"></div>
-    </div>
-
-    <div class="grid md:grid-cols-3 gap-4">
-      <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-lg overflow-x-auto">
-        <table class="w-full text-xs text-left">
-          <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
-            <tr><th class="p-2.5">ID</th><th class="p-2.5">Type</th><th class="p-2.5">Auth</th><th class="p-2.5">Record</th><th class="p-2.5">Status</th></tr>
-          </thead>
-          <tbody id="docsBody" class="divide-y divide-slate-800"></tbody>
-        </table>
-      </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 text-xs">
-        <div class="flex justify-between"><span class="text-slate-400">Decision</span><span id="decisionOut" class="font-semibold text-emerald-400">—</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Evidence (1–5)</span><span id="evidenceOut" class="font-mono">—</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Expected</span><span id="expectedOut" class="font-mono text-slate-300">—</span></div>
-        <div class="border-t border-slate-800 pt-2 space-y-1">
-          <div class="flex justify-between"><span class="text-slate-400">Decision Score</span><span id="decScore">—</span></div>
-          <div class="flex justify-between"><span class="text-slate-400">Evidence Score</span><span id="evScore">—</span></div>
-          <div class="flex justify-between font-semibold"><span>Total</span><span id="totalScore">—</span></div>
-        </div>
-        <div id="batchOut" class="hidden border-t border-slate-800 pt-2"></div>
-        <pre id="rawJson" class="bg-slate-950 border border-slate-800 rounded p-2 text-[11px] overflow-x-auto text-slate-300">{}</pre>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    let cases = [];
-    const $ = id => document.getElementById(id);
-    const caseSelect = $("caseSelect");
-    const baseUrl = () => $("apiUrl").value.replace(/\/$/, "");
-    const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-
-    async function post(path, body) {
-      const res = await fetch(`${baseUrl()}${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(JSON.stringify(data.detail ?? data));
-      return data;
-    }
-
-    function withButton(id, fn) {
-      const btn = $(id);
-      btn.addEventListener("click", async () => {
-        btn.disabled = true;
-        try { await fn(); }
-        catch (e) { $("rawJson").textContent = "Error: " + e.message; }
-        finally { btn.disabled = false; }
-      });
-    }
-
-    async function loadCases() {
-      try {
-        const res = await fetch("./cases.json");
-        cases = await res.json();
-      } catch (e) {
-        $("rawJson").textContent = "Could not load cases.json. Serve this folder with: python -m http.server 5500";
-        return;
-      }
-      caseSelect.innerHTML = cases.map((c, i) => `<option value="${i}">${esc(c.case_id)}</option>`).join("");
-      renderCase();
-    }
-
-    function renderCase() {
-      const c = cases[caseSelect.value];
-      if (!c) return;
-      $("questionText").textContent = c.question;
-      const superseded = new Set(c.documents.map(d => d.supersedes).filter(Boolean));
-      $("docsBody").innerHTML = c.documents.map(d => {
-        const isSup = superseded.has(d.id);
-        const badge = isSup ? '<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300">superseded</span>'
-          : d.disqualifier ? '<span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300">disqualifier</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">active</span>';
-        return `<tr class="${isSup ? "opacity-50" : ""}">
-          <td class="p-2.5 font-mono">${esc(d.id)}</td><td class="p-2.5 text-slate-400">${esc(d.type)}</td>
-          <td class="p-2.5">${esc(d.authority)}</td><td class="p-2.5">${esc(d.text)}</td><td class="p-2.5">${badge}</td></tr>`;
-      }).join("");
-      $("mutateDoc").innerHTML = c.documents.map(d => `<option value="${esc(d.id)}">${esc(d.id)}</option>`).join("");
-      $("expectedOut").textContent = c.expected_decision ? `${c.expected_decision}: ${(c.expected_evidence || []).join(", ")}` : "—";
-      $("batchOut").classList.add("hidden");
-    }
-
-    function renderResult(data) {
-      const c = cases[caseSelect.value];
-      $("decisionOut").textContent = data.decision ?? "error";
-      $("evidenceOut").textContent = (data.evidence ?? []).join(", ") || "—";
-      const s = data.scoring ?? {};
-      $("decScore").textContent = s.decision_score ?? "—";
-      $("evScore").textContent = s.evidence_score ?? "—";
-      $("totalScore").textContent = s.total_score ?? "—";
-      if (c && c.expected_decision) {
-        const ok = data.decision === c.expected_decision;
-        $("decisionOut").className = "font-semibold " + (ok ? "text-emerald-400" : "text-rose-400");
-      }
-      $("rawJson").textContent = JSON.stringify(data, null, 2);
-    }
-
-    function renderBatch(data) {
-      const rows = data.results.map(r => `<tr>
-        <td class="py-1 pr-2">${esc(r.case_id)}</td><td class="pr-2">${esc(r.decision)}</td>
-        <td class="pr-2 font-mono">${esc(r.evidence.join(","))}</td><td>${esc(r.scoring.total_score ?? "—")}</td></tr>`).join("");
-      const box = $("batchOut");
-      box.classList.remove("hidden");
-      box.innerHTML = `<div class="text-slate-400 mb-1">Batch average: <span class="text-slate-100 font-semibold">${esc(data.average_score ?? "—")}</span></div>
-        <table class="w-full text-[11px] text-left"><thead class="text-slate-400"><tr><th>Case</th><th>Decision</th><th>Evidence</th><th>Score</th></tr></thead><tbody>${rows}</tbody></table>`;
-      $("rawJson").textContent = JSON.stringify(data, null, 2);
-    }
-
-    withButton("runBtn", async () => renderResult(await post("/api/context-war", cases[caseSelect.value])));
-    withButton("batchBtn", async () => renderBatch(await post("/api/context-war/batch", { cases })));
-    withButton("mutateBtn", async () => {
-      const c = cases[caseSelect.value];
-      const data = await post(`/api/context-war/mutate?doc_id=${encodeURIComponent($("mutateDoc").value)}`, c);
-      renderResult(data);
-    });
-
-    caseSelect.addEventListener("change", renderCase);
-    loadCases();
-  </script>
-</body>
-</html>
+    <div class="panel">
+      <div class="row"><span>Decision</span><span id="decisionOut" style="font-weight:600">—</span>
