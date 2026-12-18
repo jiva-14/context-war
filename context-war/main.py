@@ -103,3 +103,5 @@ def mutate_and_run(req: ContextWarRequest, doc_id: str, flip_disqualifier: bool 
             mutated.append(d)
     req_mut = req.model_copy(update={"documents": mutated, "case_id": f"{req.case_id}-mutated"})
     return run_context_war(req_mut)
+    from fastapi.staticfiles import StaticFiles
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
