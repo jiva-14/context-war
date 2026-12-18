@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Context War</title>
+<style>
+  :root { --bg:#020617; --panel:#0f172a; --line:#1e293b; --text:#f1f5f9; --mute:#94a3b8;
+          --ok:#34d399; --bad:#fb7185; --warn:#fbbf24; --accent:#4f46e5; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--text);
+         font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1024px; margin:0 auto; display:grid; gap:16px; }
+  header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center;
+           border-bottom:1px solid var(--line); padding-bottom:16px; }
+  h1 { font-size:20px; margin:0; } .sub { font-size:12px; color:var(--mute); margin:2px 0 0; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, select { background:var(--panel); color:var(--text); border:1px solid #334155; border-radius:6px;
+                  padding:6px 10px; font-size:12px; }
+  input { width:190px; }
+  button { border:0; border-radius:6px; padding:7px 14px; font-size:12px; color:#fff; cursor:pointer; background:#1e293b; }
+  button:hover { filter:brightness(1.2); } button:disabled { opacity:.5; cursor:wait; }
+  #runBtn { background:var(--accent); font-weight:600; } #mutateBtn { background:#b45309; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .label { font-size:12px; color:var(--mute); margin-bottom:4px; }
+  .grid { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .tablebox { overflow-x:auto; padding:0; }
+  table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; }
+  th { background:var(--bg); color:var(--mute); font-weight:500; }
+  th, td { padding:10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.sup td { opacity:.5; }
+  .badge { padding:2px 6px; border-radius:4px; font-size:11px; background:#1e293b; color:#cbd5e1; white-space:nowrap; }
+  .badge.sup { background:#451a03; color:#fcd34d; } .badge.dq { background:#4c0519; color:#fda4af; }
+  .row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; font-size:12px; }
+  .row span:first-child { color:var(--mute); } .mono { font-family:ui-monospace,Consolas,monospace; }
+  .total { font-weight:600; } hr { border:0; border-top:1px solid var(--line); margin:10px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; }
+  .chip { font-family:ui-monospace,Consolas,monospace; font-size:11px; padding:1px 6px; border-radius:4px; border:1px solid; }
+  .chip.match { color:var(--ok); border-color:var(--ok); } .chip.miss { color:var(--bad); border-color:var(--bad); border-style:dashed; }
+  .chip.extra { color:var(--warn); border-color:var(--warn); } .chip.plain { color:var(--text); border-color:#475569; }
+  .legend { font-size:11px; color:var(--mute); margin-top:6px; }
+  #batchOut table th, #batchOut table td { padding:4px 6px; border:0; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; font-size:11px;
+        overflow-x:auto; color:#cbd5e1; margin:10px 0 0; }
+  .hidden { display:none; } .good { color:var(--ok); } .bad { color:var(--bad); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Context War Workbench</h1>
+      <p class="sub">Resolve conflicts, cite 1–5 minimal docs, score out of 100.</p>
+    </div>
+    <div class="controls">
+      <input id="apiUrl" value="http://127.0.0.1:8000" aria-label="API URL" />
+      <select id="caseSelect" aria-label="Case"></select>
+      <button id="runBtn">Run</button>
+      <button id="batchBtn">Batch</button>
+      <select id="mutateDoc" aria-label="Document to mutate"></select>
+      <button id="mutateBtn">Mutate</button>
+    </div>
+  </header>
+
+  <div class="panel"><div class="label">Question</div><div id="questionText" style="font-weight:500"></div></div>
+
+  <div class="grid">
+    <div class="panel tablebox">
+      <table>
+        <thead><tr><th>ID</th><th>Type</th><th>Auth</th><th>Record</th><th>Status</th></tr></thead>
+        <tbody id="docsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="row"><span>Decision</span><span id="decisionOut" style="font-weight:600">—</span></div>
+      <div class="row"><span>Expected decision</span><span id="expDecision" class="mono">—</span></div>
+      <hr />
+      <div class="row"><span>Evidence</span><span id="evidenceOut" class="chips"><span class="mono">—</span></span></div>
+      <div class="row"><span>Expected</span><span id="expEvidence" class="chips"><span class="mono">—</span></span></div>
+      <div class="legend"><span class="good">green</span> matched · <span class="bad">red dashed</span> missed · <span style="color:var(--warn)">amber</span> extra</div>
+      <hr />
+      <div class="row"><span>Decision score</span><span id="decScore">—</span></div>
+      <div class="row"><span>Evidence score</span><span id="evScore">—</span></div>
+      <div class="row total"><span style="color:var(--text)">Total</span><span id="totalScore">—</span></div>
+      <div id="batchOut" class="hidden"><hr /></div>
+      <pre id="rawJson">{}</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cases = [];
+  const $ = id => document.getElementById(id);
+  const caseSelect = $("caseSelect");
+  const baseUrl = () => $("apiUrl").value.replace(/\/$/, "");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const chip = (id, cls) => `<span class="chip ${cls}">${esc(id)}</span>`;
+
+  async function post(path, body) {
+    const res = await fetch(`${baseUrl()}${path}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(JSON.stringify(data.detail ?? data));
+    return data;
+  }
+
+  function withButton(id, fn) {
+    const btn = $(id);
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try { await fn(); }
+      catch (e) { $("rawJson").textContent = "Error: " + e.message; }
+      finally { btn.disabled = false; }
+    });
+  }
+
+  async function loadCases() {
+    try { cases = await (await fetch("./cases.json")).json(); }
+    catch (e) { $("rawJson").textContent = "Could not load cases.json. Serve this folder with: python -m http.server 5500"; return; }
+    caseSelect.innerHTML = cases.map((c, i) => `<option value="${i}">${esc(c.case_id)}</option>`).join("");
+    renderCase();
+  }
+
+  function renderCase() {
+    const c = cases[caseSelect.value];
+    if (!c) return;
+    $("questionText").textContent = c.question;
+    const superseded = new Set(c.documents.map(d => d.supersedes).filter(Boolean));
+    $("docsBody").innerHTML = c.documents.map(d => {
+      const isSup = superseded.has(d.id);
+      const badge = isSup ? '<span class="badge sup">superseded</span>'
+        : d.disqualifier ? '<span class="badge dq">disqualifier</span>' : '<span class="badge">active</span>';
+      return `<tr class="${isSup ? "sup" : ""}"><td class="mono">${esc(d.id)}</td><td style="color:var(--mute)">${esc(d.type)}</td>
+        <td>${esc(d.authority)}</td><td>${esc(d.text)}</td><td>${badge}</td></tr>`;
+    }).join("");
+    $("mutateDoc").innerHTML = c.documents.map(d => `<option value="${esc(d.id)}">${esc(d.id)}</option>`).join("");
+    $("expDecision").textContent = c.expected_decision ?? "—";
+    $("expEvidence").innerHTML = (c.expected_evidence || []).map(i => chip(i, "plain")).join("") || '<span class="mono">—</span>';
+    ["decisionOut","evidenceOut","decScore","evScore","totalScore"].forEach(id => $(id).textContent = "—");
+    $("decisionOut").className = "";
+    $("batchOut").classList.add("hidden");
+  }
+
+  function renderResult(data) {
+    const c = cases[caseSelect.value] || {};
+    $("decisionOut").textContent = data.decision ?? "error";
+    if (c.expected_decision) $("decisionOut").className = data.decision === c.expected_decision ? "good" : "bad";
+    const got = data.evidence ?? [], exp = c.expected_evidence || [];
+    if (exp.length) {
+      const matched = got.map(i => chip(i, exp.includes(i) ? "match" : "extra")).join("");
+      const missed = exp.filter(i => !got.includes(i)).map(i => chip(i, "miss")).join("");
+      $("evidenceOut").innerHTML = matched + missed || "—";
+    } else {
+      $("evidenceOut").innerHTML = got.map(i => chip(i, "plain")).join("") || "—";
+    }
+    const s = data.scoring ?? {};
+    $("decScore").textContent = s.decision_score ?? "—";
+    $("evScore").textContent = s.evidence_score ?? "—";
+    $("totalScore").textContent = s.total_score ?? "—";
+    $("rawJson").textContent = JSON.stringify(data, null, 2);
+  }
+
+  function renderBatch(data) {
+    const rows = data.results.map(r => `<tr><td>${esc(r.case_id)}</td><td>${esc(r.decision)}</td>
+      <td class="mono">${esc(r.evidence.join(","))}</td><td>${esc(r.scoring.total_score ?? "—")}</td></tr>`).join("");
+    const box = $("batchOut");
+    box.classList.remove("hidden");
+    box.innerHTML = `<hr /><div class="label">Batch average: <b style="color:var(--text)">${esc(data.average_score ?? "—")}</b></div>
+      <table style="font-size:11px"><thead><tr><th>Case</th><th>Decision</th><th>Evidence</th><th>Score</th></tr></thead><tbody>${rows}</tbody></table>`;
+    $("rawJson").textContent = JSON.stringify(data, null, 2);
+  }
+
+  withButton("runBtn", async () => renderResult(await post("/api/context-war", cases[caseSelect.value])));
+  withButton("batchBtn", async () => renderBatch(await post("/api/context-war/batch", { cases })));
+  withButton("mutateBtn", async () => {
+    const c = cases[caseSelect.value];
+    renderResult(await post(`/api/context-war/mutate?doc_id=${encodeURIComponent($("mutateDoc").value)}`, c));
+  });
+
+  caseSelect.addEventListener("change", renderCase);
+  if (location.port !== "5500") $("apiUrl").value = location.origin;
+  loadCases();
+</script>
+</body>
+</html>
