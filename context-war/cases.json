@@ -1,0 +1,23 @@
+[
+  {"case_id":"demo-nexa","question":"Does Asha qualify for the Nexa placement drive?","expected_decision":"eligible","expected_evidence":["D1","D3","D5"],
+   "documents":[
+    {"id":"D1","text":"Nexa final policy: CGPA >= 7.0 and zero active backlogs.","type":"policy_final","authority":3,"supersedes":"D2","disqualifier":false},
+    {"id":"D2","text":"Nexa draft policy: CGPA >= 7.5 required.","type":"policy_draft","authority":1,"supersedes":null,"disqualifier":false},
+    {"id":"D3","text":"Asha official transcript: CGPA 7.2.","type":"student_record","authority":2,"supersedes":null,"disqualifier":false},
+    {"id":"D4","text":"Chat rumor: Asha might have a backlog.","type":"message","authority":0,"supersedes":null,"disqualifier":false},
+    {"id":"D5","text":"Registrar clearance: zero active backlogs for Asha.","type":"student_record","authority":3,"supersedes":"D4","disqualifier":false}]},
+  {"case_id":"correction-override","question":"Does Rohan qualify for the Acme drive?","expected_decision":"ineligible","expected_evidence":["C2"],
+   "documents":[
+    {"id":"C1","text":"Initial sheet: Rohan has no disciplinary flags.","type":"student_record","authority":2,"supersedes":null,"disqualifier":false},
+    {"id":"C2","text":"Official correction: Rohan has an active malpractice hold.","type":"correction","authority":4,"supersedes":"C1","disqualifier":true},
+    {"id":"C3","text":"Acme policy: zero disciplinary holds allowed.","type":"policy_final","authority":3,"supersedes":null,"disqualifier":false}]},
+  {"case_id":"equal-conflict","question":"Does Priya qualify for the Orbit drive?","expected_decision":"insufficient_info","expected_evidence":["E1","E2"],
+   "documents":[
+    {"id":"E1","text":"Dept memo conflict: Priya CGPA 6.8 (contradicts portal).","type":"student_record","authority":3,"supersedes":null,"disqualifier":false},
+    {"id":"E2","text":"Portal export conflict: Priya CGPA 7.4 (contradicts memo).","type":"student_record","authority":3,"supersedes":null,"disqualifier":false},
+    {"id":"E3","text":"Orbit policy: CGPA >= 7.0 required.","type":"policy_final","authority":2,"supersedes":null,"disqualifier":false}]},
+  {"case_id":"single-fact-flip","question":"Does Kabir qualify after the latest update?","expected_decision":"ineligible","expected_evidence":["F2"],
+   "documents":[
+    {"id":"F1","text":"Drive policy: minimum CGPA 7.0.","type":"policy_final","authority":3,"supersedes":null,"disqualifier":false},
+    {"id":"F2","text":"Correction: Kabir CGPA updated from 7.1 to 6.4 (disqualifier).","type":"correction","authority":4,"supersedes":null,"disqualifier":true}]}
+]
