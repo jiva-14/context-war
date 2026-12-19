@@ -1,10 +1,12 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.cors import CORSMiddleware 
+from fastapi.staticfiles import StaticFiles                                                                                                                                                                                                                                           
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
 app = FastAPI(title="Context War API v2")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 Decision = Literal["eligible", "ineligible", "insufficient_info"]
 
@@ -103,5 +105,5 @@ def mutate_and_run(req: ContextWarRequest, doc_id: str, flip_disqualifier: bool 
             mutated.append(d)
     req_mut = req.model_copy(update={"documents": mutated, "case_id": f"{req.case_id}-mutated"})
     return run_context_war(req_mut)
-    from fastapi.staticfiles import StaticFiles
+
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
